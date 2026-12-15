@@ -23,21 +23,14 @@ runs:
         path: ~/.cargo/bin/boltffi
         key: boltffi-cli-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
 
-    # setup-rust's cache can carry a boltffi in ~/.cargo/bin without cargo's
-    # install records, and `cargo install` then refuses to overwrite it
-    # ("binary `boltffi` already exists in destination"). Keep a binary that
-    # already reports the pinned version; replace anything else with --force.
+    # setup-rust can restore ~/.cargo/bin/boltffi without Cargo's install
+    # metadata. On a CLI cache miss, replace that binary with the pinned build.
     - name: Install boltffi_cli ${{ inputs.version }}
       if: steps.restore.outputs.cache-hit != 'true'
       shell: bash
       env:
         BOLTFFI_VERSION: ${{ inputs.version }}
-      run: |
-        if installed="$(boltffi --version 2>/dev/null)" && [[ "$installed" == *"$BOLTFFI_VERSION"* ]]; then
-          echo "Keeping $installed already on PATH"
-          exit 0
-        fi
-        cargo install boltffi_cli --version "$BOLTFFI_VERSION" --locked --force
+      run: cargo install boltffi_cli --version "$BOLTFFI_VERSION" --locked --force
 
     # Saved from master only, like setup-rust's cache: a pull request's copy
     # would be visible to that pull request alone.
